@@ -8,6 +8,8 @@
 	import Timeline from '#lib/components/Timeline.svelte';
 	import ParallelPanel from '#lib/components/ParallelPanel.svelte';
 	import MapPanel from '#lib/components/MapPanel.svelte';
+	import GuanStrip from '#lib/components/GuanStrip.svelte';
+	import GuanWide from '#lib/components/GuanWide.svelte';
 
 	const s = app.settings;
 
@@ -66,14 +68,16 @@
 		<SidePanel />
 		<div class="stage">
 			<Reader />
-			{#if app.parallelWide}
+			{#if app.guanWide && !reading.commentary}
+				<div class="overlay"><GuanWide /></div>
+			{:else if app.parallelWide}
 				<div class="overlay"><ParallelPanel wide /></div>
 			{:else if app.mapWide}
 				<div class="overlay"><MapPanel wide /></div>
 			{/if}
 		</div>
 	</main>
-	<Timeline />
+	{#if reading.commentary}<GuanStrip />{:else}<Timeline />{/if}
 </div>
 
 <style>

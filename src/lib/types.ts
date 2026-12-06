@@ -23,8 +23,10 @@ export interface SegText {
 	x?: number[];
 	/** 缺筆: printed with the last stroke left off to avoid a 清 emperor's name */
 	b?: number[];
-	/** tags: [start, length, 'p' person | 'l' place, id] */
-	g?: [number, number, 'p' | 'l', string][];
+	/** tags: [start, length, 'p' person | 'l' place | 'q' the words of a classic (管錐編), id] */
+	g?: [number, number, 'p' | 'l' | 'q', string][];
+	/** runs of Western text (管錐編): [start, length], set sideways rather than a letter to a cell */
+	w?: [number, number][];
 }
 
 export interface Segment {
@@ -33,9 +35,11 @@ export interface Segment {
 	d: SegText;
 	j: SegText;
 	dt?: { ey: number; m: number | null; x: string }[];
-	/** 春秋: 經 or 傳, and the year it stands under */
-	k?: 'jing' | 'zhuan';
+	/** 春秋: 經 or 傳, and the year it stands under; 管錐編: zd an addition (增訂), missing a 則 not imported */
+	k?: 'jing' | 'zhuan' | 'zd' | 'missing';
 	y?: number;
+	/** 管錐編: which 增訂 (一 to 四) */
+	zd?: string;
 }
 
 export interface NotePart {
@@ -105,6 +109,8 @@ export interface ChapterInfo {
 	/** the court (三國) or state (春秋) the chapter belongs to */
 	court?: string;
 	stats?: Record<string, unknown>;
+	/** 管錐編: the keywords the 目次 gives the 則 */
+	kw?: ST[];
 }
 
 /** simplified and traditional forms of a text */
@@ -165,7 +171,7 @@ export interface BookInfo {
 	calendar: Calendar;
 	sides: Side[];
 	timeline: { breaks: [number, number][]; from: number; to: number; major: [number, number]; minor: number[]; marks: { ey: number; s: string; t: string }[] };
-	map: { period: string; home: [number, number, number, number]; named: string[]; marshNames: string[]; empty: ST; purpose: ST; key: ST; about: ST };
+	map: null | { period: string; home: [number, number, number, number]; named: string[]; marshNames: string[]; empty: ST; purpose: ST; key: ST; about: ST };
 	parallels: { books: string[]; chapters: string[]; how: ST; sources: ST };
 	data: ST;
 	legend: { person: [string, string]; place: [string, string] };
@@ -175,6 +181,51 @@ export interface BookInfo {
 	subheadings?: boolean;
 	/** 經 and 傳 stand apart (春秋) */
 	jingzhuan?: boolean;
+	/** a book about other books (管錐編): no map, people or dates of its own */
+	kind?: 'commentary';
+	author?: ST;
+	/** 管錐編: the four classics it reads, as groups of its chapters */
+	parts?: { id: string; s: string; t: string; short: [string, string] }[];
+}
+
+/** 管錐編's marks in the chapters it discusses (static/data/guanzhui/marks.json) */
+export interface GuanMark {
+	/** the 則 (guanzhui-N), or null for an entry in a later 冊 */
+	entry: string | null;
+	ref?: string;
+	title?: ST;
+	vol?: number;
+	kw: ST | null;
+	seg?: string;
+	/** where the phrase starts in each edition's segment (-1: not in that edition) */
+	i?: { d: number; j: number };
+	len?: number;
+	/** the segment where the passage ends */
+	to?: string;
+	/** a 裴注 note the entry discusses */
+	note?: string;
+	/** a section of the entry that opens by quoting this passage */
+	quote?: string;
+}
+export interface GuanMarks {
+	chapters: Record<string, GuanMark[]>;
+	people: Record<string, GuanMark[]>;
+	books: Record<string, GuanMark[]>;
+	headings: Record<string, GuanMark[]>;
+	entries: Record<string, { title: ST; part: string; k: number; people: string[]; topics: { kw: ST; at: string[] }[] }>;
+	elsewhere: { id: string; title: ST; vol: number; topics: { kw: ST; at: string[] }[] }[];
+}
+
+/** a passage of the classic a section of 管錐編 quotes (static/data/guanzhui/jing-<part>.json) */
+export interface JingPassage {
+	h: ST;
+	/** paragraphs, each runs of [kind: j the classic | z its notes, traditional, simplified] */
+	paras: { i: number; cutA?: boolean; cutB?: boolean; runs: ['j' | 'z', string, string][] }[];
+	/** the quotation: paragraph and offset where it starts, and where it ends */
+	hit: [number, number, number, number];
+	page: string;
+	/** the same passage in a chapter read here: chapter/segment */
+	app?: string;
 }
 
 export interface Catalog {

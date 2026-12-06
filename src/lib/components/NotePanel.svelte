@@ -69,7 +69,7 @@
 				<p><span class="lab" style="background:var(--n-{p.k})" title={who(p.k)}>{label(p.k)}</span>{#if p.src}<button class="src" onclick={() => ((source = srcOf(p)), (app.note = null))}>{srcOf(p)}</button>{/if}{t ? p.t : p.s}</p>
 			{/each}
 		</section>
-		{#if other?.note && !sel.id.startsWith('k')}
+		{#if other?.note && !sel.id.startsWith('k') && !reading.commentary}
 			<section class="other">
 				<h3>{edName(sel.ed === 'd' ? 'j' : 'd')}{t ? '此處' : '此处'}</h3>
 				{#each other.note.parts as p, k (k)}

@@ -9,6 +9,9 @@
 	import SanzhuanPanel from './SanzhuanPanel.svelte';
 	import { reading } from '#lib/reading.svelte.js';
 	import AboutPanel from './AboutPanel.svelte';
+	import GuanzhuiPanel from './GuanzhuiPanel.svelte';
+	import JingwenPanel from './JingwenPanel.svelte';
+	import CitesPanel from './CitesPanel.svelte';
 
 	const s = app.settings;
 	const t = $derived(s.script === 't');
@@ -19,11 +22,23 @@
 		{ id: 'sanzhuan', s: '三传', t: '三傳' },
 		{ id: 'variants', s: '校勘', t: '校勘' },
 		{ id: 'note', s: '注', t: '注' },
+		{ id: 'guan', s: '管锥', t: '管錐' },
 		{ id: 'about', s: '凡例', t: '凡例' }
 	];
-	// 三傳 only for the 春秋
-	const TABS = $derived(ALL.filter((x) => x.id !== 'sanzhuan' || reading.book?.jingzhuan));
-	const panel = $derived(s.panel === 'sanzhuan' && !reading.book?.jingzhuan ? 'map' : s.panel);
+	// 管錐編 has no map, people or editions of its own: its tabs are the classic it reads and the books it names
+	const GUAN: { id: Panel; s: string; t: string }[] = [
+		{ id: 'jingwen', s: '经文', t: '經文' },
+		{ id: 'cites', s: '引书', t: '引書' },
+		{ id: 'note', s: '原注', t: '原注' },
+		{ id: 'about', s: '凡例', t: '凡例' }
+	];
+	// 三傳 only for the 春秋; 管錐 where 管錐編 is loaded and its marks are shown
+	const TABS = $derived(
+		reading.commentary
+			? GUAN
+			: ALL.filter((x) => (x.id !== 'sanzhuan' || reading.book?.jingzhuan) && (x.id !== 'guan' || (reading.guanMarks && s.guan)))
+	);
+	const panel = $derived(TABS.some((x) => x.id === s.panel) ? s.panel : TABS[0].id);
 	function pick(id: Panel) {
 		s.panel = id;
 		app.save();
@@ -43,6 +58,9 @@
 		{:else if panel === 'variants'}<VariantsPanel />
 		{:else if panel === 'note'}<NotePanel />
 		{:else if panel === 'sanzhuan'}<SanzhuanPanel />
+		{:else if panel === 'guan'}<GuanzhuiPanel />
+		{:else if panel === 'jingwen'}<JingwenPanel />
+		{:else if panel === 'cites'}<CitesPanel />
 		{:else}<AboutPanel />{/if}
 	</div>
 </aside>

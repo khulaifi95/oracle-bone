@@ -10,6 +10,7 @@ import { normChar, toSimplified, toTraditional } from './script.mjs';
 import * as shiji from './books/shiji.mjs';
 import * as sanguozhi from './books/sanguozhi.mjs';
 import * as chunqiu from './books/chunqiu.mjs';
+import { buildGuanzhui } from './books/guanzhui.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'static/data');
@@ -122,6 +123,8 @@ const NOTE_PARA = /^注/;
 const SENTENCE = /[^。！？]*[。！？]+[」』”’]*/g;
 
 const catalogBooks = {};
+/** every chapter built, for the 管錐編 anchors */
+const texts = {};
 const periods = new Set();
 /** each book's holdings by year, drawn as shapes once its base map is built */
 const territoryJobs = [];
@@ -145,6 +148,7 @@ for (const B of BOOKS) {
 			// keep what was built before
 			const prev = await readJson(`static/data/text/${chId}.json`);
 			index[chId] = { segs: prev.segs, paraText: new Map() };
+			texts[chId] = { segs: prev.segs, notes: prev.notes };
 			for (const s of prev.segs) index[chId].paraText.set(s.para, (index[chId].paraText.get(s.para) ?? '') + s.j.s);
 			chapterInfo.push({ ...c, stats: prev.stats });
 			continue;
@@ -163,6 +167,7 @@ for (const B of BOOKS) {
 			if (dates.length) seg.dt = dates.map((d) => ({ ey: d.ey, m: d.m, x: d.x }));
 		}
 		index[chId] = { segs: built.segs, paraText: new Map() };
+		texts[chId] = { segs: built.segs, notes: built.notes };
 		for (const s of built.segs) index[chId].paraText.set(s.para, (index[chId].paraText.get(s.para) ?? '') + s.j.s);
 		await write(`text/${chId}.json`, {
 			id: chId,
@@ -438,12 +443,15 @@ function normHeading(h) {
 	return [...h].map(normChar).join('');
 }
 
+catalogBooks.guanzhui = await buildGuanzhui({ ROOT, write, key, texts });
+
 await write('catalog.json', {
 	books: catalogBooks,
 	names: BOOK_NAMES,
 	plain: plainIndex
 });
-for (const period of periods) {
+// SKIP_MAP=1 keeps the base maps and territory shapes built before (they need sources/cache, see fetch.mjs)
+for (const period of process.env.SKIP_MAP ? [] : periods) {
 	const basemap = await buildBasemap(period);
 	for (const k of ['rivers', 'marshes', 'mountains']) for (const x of basemap[k]) x.t = toTraditional(x.name);
 	await write(`basemap-${period}.json`, basemap);

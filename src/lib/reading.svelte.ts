@@ -1,8 +1,8 @@
 // What is being read: the loaded data, and what the current position means
 // (which event it belongs to, what date it is, who and where is mentioned nearby).
-import type { Basemap, Territory, BookInfo, Catalog, Chapter, HistEvent, NoteDef, Person, Place, Polity, Script, Side, EditionInfo } from './types';
+import type { Basemap, Territory, BookInfo, Catalog, Chapter, HistEvent, NoteDef, Person, Place, Polity, Script, Side, EditionInfo, GuanMarks, GuanMark } from './types';
 import { app } from './state.svelte';
-import { loadBasemap, loadCatalog, loadChapter, loadEvents, loadPeople, loadPlaces, loadPolities, loadTerritory } from './data';
+import { loadBasemap, loadCatalog, loadChapter, loadEvents, loadGuanMarks, loadGuanzhui, guanzhuiLocal, loadPeople, loadPlaces, loadPolities, loadTerritory } from './data';
 import { eraLabel, monthLabel, julianYear, yearLong } from './dates';
 
 export interface CurrentDate {
@@ -25,6 +25,10 @@ class Reading {
 	basemap = $state<Basemap | null>(null);
 	territory = $state<Territory | null>(null);
 	error = $state<string | null>(null);
+	/** 管錐編's marks in the chapters it discusses */
+	guanMarks = $state<GuanMarks | null>(null);
+	/** whether 管錐編's text has been imported on this computer */
+	guanLocal = $state(false);
 
 	personById = $derived(new Map(this.people.map((p) => [p.id, p])));
 	placeById = $derived(new Map(this.places.map((p) => [p.id, p])));
@@ -39,6 +43,10 @@ class Reading {
 	});
 	noteDefs = $derived(new Map<string, NoteDef>((this.book?.notes ?? []).map((n) => [n.k, n])));
 	sideById = $derived(new Map<string, Side>((this.book?.sides ?? []).map((x) => [x.id, x])));
+	/** a book about other books (管錐編) */
+	commentary = $derived(this.book?.kind === 'commentary');
+	/** 管錐編's marks in this chapter */
+	marks = $derived<GuanMark[]>(this.chapter ? (this.guanMarks?.chapters[this.chapter.id] ?? []) : []);
 	/** the chapter's entry in the catalog */
 	info = $derived(this.chapter ? (this.book?.chapters.find((c) => c.id === this.chapter!.id) ?? null) : null);
 
@@ -51,7 +59,16 @@ class Reading {
 			bookTitle: p ? (script === 't' ? p.t : p.s) : '',
 			juanZh: this.info?.juanZh ?? '',
 			headingNo: n ? (n.startsWith('第') ? n : `第${n}`) : '',
-			jz: this.book?.jingzhuan ? app.settings.jz : undefined
+			jz: this.book?.jingzhuan ? app.settings.jz : undefined,
+			// 管錐編: punctuated as printed, Western footnotes as marks, additions under their names
+			...(this.commentary
+				? {
+						punct: 'full' as const,
+						markKinds: ['fn'],
+						zdLabel: (zd: string) => (script === 't' ? `增訂${zd}` : `增订${zd}`),
+						headingNo: ''
+					}
+				: {})
 		};
 	}
 
@@ -148,6 +165,8 @@ class Reading {
 	async init() {
 		try {
 			this.catalog = await loadCatalog();
+			this.guanMarks = await loadGuanMarks();
+			this.guanLocal = await guanzhuiLocal();
 		} catch (e) {
 			this.error = String(e);
 		}
@@ -157,6 +176,21 @@ class Reading {
 	async loadBook(id: string) {
 		const b = this.catalog?.books[id];
 		if (!b) throw new Error(`no book ${id}`);
+		if (!b.map) {
+			// a book without people, places or dates of its own
+			for (const n of b.notes) app.settings.notes[n.k] ??= n.on;
+			this.people = [];
+			this.places = [];
+			this.events = [];
+			this.polities = {};
+			this.territory = null;
+			this.bookId = id;
+			app.person = null;
+			app.place = null;
+			app.note = null;
+			app.variant = null;
+			return;
+		}
 		const [people, places, events, polities, basemap, territory] = await Promise.all([
 			loadPeople(id),
 			loadPlaces(id),
@@ -183,11 +217,14 @@ class Reading {
 	async open(id: string, seg?: string | null) {
 		try {
 			const book = id.split('-')[0];
-			if (!this.catalog?.books[book]?.chapters.some((c) => c.id === id)) throw new Error(`no chapter ${id}`);
-			const ch = await loadChapter(id);
-			if (book !== this.bookId || !this.basemap) await this.loadBook(book);
+			const b = this.catalog?.books[book];
+			const info = b?.chapters.find((c) => c.id === id);
+			if (!b || !info) throw new Error(`no chapter ${id}`);
+			const ch = b.kind === 'commentary' ? await loadGuanzhui(info, info.court ?? '') : await loadChapter(id);
+			if (book !== this.bookId || (b.map && !this.basemap)) await this.loadBook(book);
 			if (this.chapter?.id !== ch.id) {
 				app.event = null;
+				app.lemma = null;
 				app.seg = seg && ch.segs.some((s) => s.id === seg) ? seg : null;
 				this.chapter = ch;
 			} else if (seg) app.goto(seg);

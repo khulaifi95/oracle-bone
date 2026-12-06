@@ -26,3 +26,7 @@ sources/cache/
 # portraits kept on this machine only (see static/portraits-local/README.md)
 /static/portraits-local/*
 !/static/portraits-local/README.md
+
+# 管錐編 is in copyright: its text is imported on your own computer and never committed (see static/data-local/README.md)
+/static/data-local/*
+!/static/data-local/README.md

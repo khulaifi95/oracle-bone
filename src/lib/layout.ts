@@ -12,11 +12,13 @@ export interface Cell {
 	/** 2: full width; 0: right half; 1: left half */
 	x: 0 | 1 | 2;
 	ch: string;
-	/** m: main text, n: note text, l: note label (陰文), p: punctuation, h: heading, k: note mark, j: 經/傳 mark (陰文) */
-	k: 'm' | 'n' | 'l' | 'p' | 'h' | 'k' | 'j';
+	/** m: main text, n: note text, l: note label (陰文), p: punctuation, h: heading, k: note mark, j: 經/傳 mark (陰文), w: Western words set sideways */
+	k: 'm' | 'n' | 'l' | 'p' | 'h' | 'k' | 'j' | 'w';
 	seg?: string;
 	i?: number;
-	tag?: 'p' | 'l';
+	tag?: 'p' | 'l' | 'q';
+	/** 管錐編: in one of the author's additions (增訂) */
+	zd?: boolean;
 	ref?: string;
 	tagStart?: boolean;
 	tagEnd?: boolean;
@@ -69,6 +71,10 @@ export interface LayoutOptions {
 	juanZh: string;
 	/** the number after the chapter title: 第七 */
 	headingNo: string;
+	/** commentaries always reduced to marks (管錐編's footnotes, in Western languages) */
+	markKinds?: string[];
+	/** the name of an addition, cut in 陰文 before it: 增訂四 */
+	zdLabel?: (zd: string) => string;
 }
 
 const VERTICAL: Record<string, string> = {
@@ -85,11 +91,13 @@ export function layoutChapter(ch: Chapter, o: LayoutOptions): Layout {
 	let col: Column = { cells: [], kind: 'text' };
 	let y = 0;
 	let currentSeg: string | undefined;
+	/** rows left empty at the top of each column: an addition (增訂) is set one lower than the text */
+	let indent = 0;
 
 	const newCol = (kind: Column['kind'] = 'text') => {
 		if (col.cells.length || col.kind !== 'text') cols.push(col);
 		col = { cells: [], kind, segAt: currentSeg };
-		y = 0;
+		y = kind === 'text' ? indent : 0;
 	};
 	const ensure = (h: number) => {
 		if (y + h > R + 1e-6) newCol();
@@ -128,7 +136,7 @@ export function layoutChapter(ch: Chapter, o: LayoutOptions): Layout {
 	const placeNote = (id: string, seg: string) => {
 		const note = notesOf(id);
 		if (!note) return;
-		if (o.notesMode === 'mark') {
+		if (o.notesMode === 'mark' || note.parts.every((p) => o.markKinds?.includes(p.k))) {
 			const kinds = [...new Set(note.parts.map((p) => p.k))].filter((k) => o.notes[k]);
 			if (kinds.length) place({ h: 0.42, x: 2, ch: '', k: 'k', kinds, note: id, seg });
 			return;
@@ -171,16 +179,26 @@ export function layoutChapter(ch: Chapter, o: LayoutOptions): Layout {
 		const t = seg[o.ed];
 		const text = [...(o.script === 's' ? t.s : t.t)];
 		const sub = subAt.get(seg.id);
+		const newIndent = seg.k === 'zd' ? 1 : 0;
+		const paraStart = seg.para !== lastPara;
+		if (paraStart) indent = newIndent;
 		if (sub) {
 			newCol('sub');
 			[...sub].forEach((c, k) => col.cells.push({ y: 2 + k, h: 1, x: 2, ch: c, k: 'h' }));
 			newCol();
-		} else if (seg.para !== lastPara && lastPara !== -1) newCol();
+		} else if (paraStart && lastPara !== -1) newCol();
+		else if (paraStart && y < indent) y = indent;
 		lastPara = seg.para;
 		currentSeg = seg.id;
 		if (!col.segAt) col.segAt = seg.id;
+		// an addition begins with its name in 陰文
+		if (seg.k === 'zd' && paraStart && seg.zd) {
+			for (const c of o.zdLabel?.(seg.zd) ?? '') place({ h: 1, x: 2, ch: c, k: 'l', nk: 'zd', seg: seg.id });
+			segCol.set(seg.id, cols.length);
+			col.seg ??= seg.id;
+		}
 		// 經 and 傳 each begin with their name in 陰文, as the 注疏 editions print them
-		if (seg.k && `${seg.k}${seg.y}` !== lastJZ) {
+		if ((seg.k === 'jing' || seg.k === 'zhuan') && `${seg.k}${seg.y}` !== lastJZ) {
 			lastJZ = `${seg.k}${seg.y}`;
 			place({ h: 1, x: 2, ch: JZ[seg.k], k: 'j', seg: seg.id, nk: seg.k });
 			segCol.set(seg.id, cols.length);
@@ -191,7 +209,10 @@ export function layoutChapter(ch: Chapter, o: LayoutOptions): Layout {
 		const before = new Map(t.q ?? []);
 		const notes = new Map<number, string[]>();
 		for (const [i, id] of t.n ?? []) notes.set(i, [...(notes.get(i) ?? []), id]);
-		const tagAt = new Map<number, [number, 'p' | 'l', string]>();
+		const tagAt = new Map<number, [number, 'p' | 'l' | 'q', string]>();
+		const westAt = new Map<number, number>();
+		for (const [i, len] of t.w ?? []) westAt.set(i, len);
+		const zd = seg.k === 'zd';
 		for (const [i, len, type, ref] of t.g ?? []) tagAt.set(i, [len, type, ref]);
 		const varAt = new Map<number, string>();
 		const gapAt = new Map<number, string>();
@@ -210,8 +231,55 @@ export function layoutChapter(ch: Chapter, o: LayoutOptions): Layout {
 
 		for (const id of notes.get(-1) ?? []) placeNote(id, seg.id);
 		let tagLeft = 0;
-		let tag: [number, 'p' | 'l', string] | undefined;
+		let tag: [number, 'p' | 'l' | 'q', string] | undefined;
+		let westLeft = 0;
 		text.forEach((c, i) => {
+			if (westLeft > 0) {
+				westLeft--;
+				return;
+			}
+			if (westAt.has(i)) {
+				// Western words: set sideways, as many words to a cell as fit what is left of the column
+				const len = westAt.get(i)!;
+				westLeft = len - 1;
+				const words = text.slice(i, i + len).join('').split(/(?<= )/);
+				const EM = 0.5; // a letter set sideways takes about half a row
+				let piece = '';
+				const flush = () => {
+					if (!piece) return;
+					const h = Math.max(0.6, piece.trimEnd().length * EM);
+					ensure(h);
+					if (!segCol.has(seg.id)) {
+						segCol.set(seg.id, cols.length);
+						col.seg ??= seg.id;
+					}
+					col.cells.push({ y, h, x: 2, ch: piece.trimEnd(), k: 'w', seg: seg.id, i, ...(zd ? { zd } : {}) });
+					y += h;
+					piece = '';
+				};
+				for (let word of words) {
+					while (word) {
+						const room = Math.floor((R - y) / EM) - piece.length;
+						if (word.length <= room) {
+							piece += word;
+							word = '';
+						} else if (piece) flush();
+						else if (word.length * EM > R) {
+							// one word longer than a column: break it
+							const n = Math.max(1, Math.floor((R - y) / EM));
+							piece = word.slice(0, n);
+							word = word.slice(n);
+							flush();
+						} else newCol();
+					}
+				}
+				flush();
+				const end = i + len - 1;
+				const p = after.get(end);
+				if (o.punct === 'full' && p) for (const pc of p) place({ h: 0.5, x: 2, ch: VERTICAL[pc] ?? pc, k: 'p', seg: seg.id });
+				for (let k = i; k <= end; k++) for (const id of notes.get(k) ?? []) placeNote(id, seg.id);
+				return;
+			}
 			if (o.punct === 'full' && before.has(i)) for (const p of before.get(i)!) place({ h: 0.5, x: 2, ch: VERTICAL[p] ?? p, k: 'p', seg: seg.id });
 			if (tagAt.has(i)) {
 				tag = tagAt.get(i);
@@ -224,6 +292,7 @@ export function layoutChapter(ch: Chapter, o: LayoutOptions): Layout {
 			}
 			const p = after.get(i);
 			const cell: Cell = { y, h: 1, x: 2, ch: c, k: 'm', seg: seg.id, i };
+			if (zd) cell.zd = true;
 			if (tagLeft > 0 && tag) {
 				cell.tag = tag[1];
 				cell.ref = tag[2];
@@ -262,4 +331,16 @@ export function segOfColumn(layout: Layout, i: number): string | undefined {
 
 export function segIndex(ch: Chapter): Map<string, Segment> {
 	return new Map(ch.segs.map((s) => [s.id, s]));
+}
+
+/** the column where a character of a segment stands (for marks in the margin) */
+export function columnOf(layout: Layout, seg: string, i = 0): number | null {
+	const start = layout.segCol.get(seg);
+	if (start == null) return null;
+	for (let k = start; k < layout.cols.length; k++) {
+		const cells = layout.cols[k].cells.filter((c) => c.seg === seg && c.i != null);
+		if (cells.some((c) => c.i! >= i)) return k;
+		if (k > start && !cells.length) break;
+	}
+	return start;
 }

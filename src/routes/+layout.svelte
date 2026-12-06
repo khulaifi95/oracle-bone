@@ -72,6 +72,10 @@
 		--n-zhengyi: #8f5a12;
 		--n-kaozheng: #b8322a;
 		--n-zan: #6c3d91;
+		/* 管錐編: its additions (增訂), its seal in the margins, and the words of a classic it quotes */
+		--n-zd: #7a5230;
+		--guan: #b23a2e;
+		--quote-line: #b23a2e;
 
 		--scroll-paper: #f4e7c5;
 		--paper-grain: radial-gradient(rgba(120, 90, 40, 0.06) 1px, transparent 1px);

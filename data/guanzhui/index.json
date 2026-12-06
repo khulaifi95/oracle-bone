@@ -1,0 +1,144 @@
+{
+	"about": "Where 管錐編 discusses passages of the chapters read in this app. Each topic names an entry's keyword (kw: its place in the entry's keyword list in contents.json, or text for entries outside 第一冊) and the words of our own text it bears on: `at` is a phrase found in the chapter (the build fails if it is not), `to` the phrase where the passage ends. `book` topics stand for the whole book (凡例 and the 注 legend), `person` ones show on a person card, `heading` ones on the chapter heading. Topics without `at` are found from the entry's own quotations (lemmas.json and pipeline/jing.mjs).",
+	"entries": [
+		{
+			"n": 155,
+			"topics": [
+				{ "kw": 0, "book": "shiji" },
+				{ "kw": 1, "book": "shiji" }
+			]
+		},
+		{
+			"n": 159,
+			"people": ["xiang-yu"],
+			"topics": [
+				{ "kw": 0, "at": [{ "ch": "shiji-7", "at": "皆沉船破釜甑" }] },
+				{ "kw": 1, "at": [{ "ch": "shiji-7", "at": "诸侯军无不人人惴恐" }] },
+				{ "kw": 2, "at": [{ "ch": "shiji-92", "at": "项王见人恭敬慈爱" }], "person": "xiang-yu" },
+				{ "kw": 3, "at": [{ "ch": "shiji-7", "at": "沛公旦日从百余骑", "to": "立诛杀曹无伤" }] },
+				{ "kw": 4 },
+				{ "kw": 5, "at": [{ "ch": "shiji-7", "at": "愿与汉王挑战决雌雄" }] },
+				{ "kw": 6, "at": [{ "ch": "shiji-7", "at": "力拔山兮气盖世" }] },
+				{ "kw": 7, "at": [{ "ch": "shiji-7", "at": "项羽亦重瞳子" }] }
+			]
+		},
+		{
+			"n": 160,
+			"people": ["liu-bang"],
+			"topics": [
+				{ "kw": 0 },
+				{ "kw": 1, "at": [{ "ch": "shiji-8", "at": "汉王跳独与滕公共车出" }] },
+				{ "kw": 2, "at": [{ "ch": "shiji-8", "at": "太公拥篲迎门却行" }] },
+				{ "kw": 3, "at": [{ "ch": "shiji-8", "at": "病可治" }] }
+			]
+		},
+		{
+			"n": 168,
+			"people": ["chen-sheng"],
+			"topics": [{ "kw": 0, "at": [{ "ch": "shiji-48", "at": "苟富贵无相忘" }, { "ch": "shiji-48", "at": "诸陈王故人皆自引去" }] }]
+		},
+		{
+			"n": 172,
+			"people": ["zhang-liang"],
+			"topics": [
+				{ "kw": 0, "at": [{ "ch": "shiji-55", "at": "贾竖易动以利" }] },
+				{ "kw": 1, "at": [{ "ch": "shiji-55", "at": "子房虽病强卧而傅太子" }] }
+			]
+		},
+		{
+			"n": 193,
+			"people": ["han-xin"],
+			"topics": [
+				{ "kw": 0 },
+				{ "kw": 1 },
+				{ "kw": 2, "at": [{ "ch": "shiji-92", "at": "狡兔死良狗亨" }] },
+				{ "kw": 3, "at": [{ "ch": "shiji-92", "at": "跖之狗吠尧" }] }
+			]
+		},
+		{
+			"n": 88,
+			"topics": [
+				{ "kw": 0, "book": "chunqiu" },
+				{ "kw": 1, "book": "chunqiu" }
+			]
+		},
+		{
+			"n": 89,
+			"topics": [{ "kw": 0, "heading": "chunqiu-1" }]
+		},
+		{
+			"n": 90,
+			"people": ["zheng-zhuanggong", "wu-jiang", "gongshu-duan"],
+			"topics": [
+				{ "kw": 0, "at": [{ "ch": "chunqiu-1", "at": "庄公寤生惊姜氏" }] },
+				{ "kw": 1, "at": [{ "ch": "chunqiu-1", "at": "多行不义必自毙子姑待之" }] },
+				{ "kw": 2 },
+				{ "kw": 3 },
+				{ "kw": 4 },
+				{ "kw": 5, "at": [{ "ch": "chunqiu-1", "at": "谓之郑志" }] }
+			]
+		},
+		{
+			"n": 102,
+			"people": ["song-xianggong"],
+			"topics": [
+				{ "kw": 0, "at": [{ "ch": "chunqiu-14", "at": "君子不重伤不禽二毛" }] },
+				{ "kw": 1 }
+			]
+		},
+		{
+			"n": 103,
+			"topics": [{ "kw": 0, "at": [{ "ch": "chunqiu-14", "at": "女德无极妇怨无终" }] }]
+		},
+		{
+			"n": 104,
+			"topics": [{ "kw": 0, "at": [{ "ch": "chunqiu-15", "at": "寡君闻君亲举玉趾" }] }]
+		},
+		{
+			"n": 105,
+			"people": ["zi-yu"],
+			"topics": [{ "kw": 0, "at": [{ "ch": "chunqiu-15", "at": "鞭七人贯三人耳" }] }]
+		},
+		{
+			"n": 106,
+			"people": ["jin-wengong", "zi-yu"],
+			"topics": [
+				{ "kw": 0, "at": [{ "ch": "chunqiu-15", "at": "知难而退" }] },
+				{ "kw": 1, "at": [{ "ch": "chunqiu-15", "at": "请与君之士戏" }] },
+				{ "kw": 2, "at": [{ "ch": "chunqiu-15", "at": "申息之老" }] }
+			]
+		}
+	],
+	"elsewhere": [
+		{
+			"id": "quan-93",
+			"title": { "s": "全三国文 九三 卷五八", "t": "全三國文 九三 卷五八" },
+			"vol": 3,
+			"topics": [{ "kw": { "s": "《出师表》有宋人“参补”", "t": "《出師表》有宋人“參補”" }, "at": [{ "ch": "sanguozhi-35", "at": "先帝创业未半" }] }]
+		},
+		{
+			"id": "quan-94",
+			"title": { "s": "全三国文 九四 卷五九", "t": "全三國文 九四 卷五九" },
+			"vol": 3,
+			"topics": [{ "kw": { "s": "严氏辑诸葛亮《书》", "t": "嚴氏輯諸葛亮《書》" }, "person": "zhuge-liang" }]
+		},
+		{
+			"id": "quan-123",
+			"title": { "s": "全晋文 一二三 卷七一", "t": "全晉文 一二三 卷七一" },
+			"vol": 3,
+			"topics": [{ "kw": { "s": "陈寿评诸葛亮", "t": "陳壽評諸葛亮" }, "at": [{ "ch": "sanguozhi-35", "at": "臣寿等言" }, { "ch": "sanguozhi-35", "at": "评曰" }], "person": "zhuge-liang" }]
+		},
+		{
+			"id": "quan-125",
+			"title": { "s": "全晋文 一二五 卷七五", "t": "全晉文 一二五 卷七五" },
+			"vol": 3,
+			"topics": [{ "kw": { "s": "“空城计”", "t": "“空城計”" }, "at": [{ "ch": "sanguozhi-35", "note": "郭冲三事" }] }]
+		},
+		{
+			"id": "guangji-136",
+			"title": { "s": "太平广记 一三六 卷三一五", "t": "太平廣記 一三六 卷三一五" },
+			"vol": 2,
+			"topics": [{ "kw": { "s": "神由人兴、项羽神", "t": "神由人興、項羽神" }, "person": "xiang-yu" }]
+		}
+	]
+}

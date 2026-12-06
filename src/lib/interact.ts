@@ -17,6 +17,12 @@ export function onTextClick(e: MouseEvent, ed: Ed) {
 		app.settings.panel = 'note';
 		return;
 	}
+	// 管錐編: the words of a classic a section quotes open that passage in the 經文 tab
+	if (d.ref && d.tag === 'q') {
+		app.lemma = d.ref;
+		app.settings.panel = 'jingwen';
+		return;
+	}
 	if (d.ref && d.tag === 'p') {
 		app.person = d.ref;
 		app.settings.panel = 'people';

@@ -28,6 +28,8 @@
 		reading.open(last && b.chapters.some((c) => c.id === last) ? last : b.chapters[0].id);
 	}
 	const zh = (simp: string, trad: string) => (t ? trad : simp);
+	/** the 管錐 switch shows in chapters 管錐編 discusses */
+	const hasGuan = $derived(!reading.commentary && (reading.marks.length > 0 || !!reading.guanMarks?.headings[reading.chapter?.id ?? '']?.length));
 </script>
 
 <svelte:window
@@ -48,7 +50,7 @@
 					<button class="tao" class:on={b.id === reading.bookId} onclick={() => openBook(b.id)}>
 						<span class="qian">{t ? b.t : b.title}</span>
 						<span class="what">{t ? b.cluster.t : b.cluster.s}</span>
-						<span class="count">{b.chapters.length}{zh('篇', '篇')}</span>
+						<span class="count">{b.chapters.length}{b.kind === 'commentary' ? zh('则', '則') : zh('篇', '篇')}</span>
 					</button>
 				{/each}
 			</div>
@@ -61,12 +63,22 @@
 		onchange={(e) => reading.open((e.target as HTMLSelectElement).value)}
 		aria-label="篇章"
 	>
-		{#each chapters as c (c.id)}
-			<option value={c.id}>{c.juanZh} {t ? c.t : c.title}</option>
-		{/each}
+		{#if book?.parts}
+			{#each book.parts as p (p.id)}
+				<optgroup label={t ? p.t : p.s}>
+					{#each chapters.filter((c) => c.court === p.id) as c (c.id)}
+						<option value={c.id}>{c.n} {t ? c.t : c.title}</option>
+					{/each}
+				</optgroup>
+			{/each}
+		{:else}
+			{#each chapters as c (c.id)}
+				<option value={c.id}>{c.juanZh} {t ? c.t : c.title}</option>
+			{/each}
+		{/if}
 	</select>
 
-	{#if book}
+	{#if book && !reading.commentary}
 		<div class="field">
 			<span class="cap">{zh('版本', '版本')}</span>
 			<div class="group" role="group" aria-label="版本">
@@ -107,6 +119,7 @@
 		</div>
 	</div>
 
+	{#if !reading.commentary}
 	<div class="field">
 		<span class="cap">{zh('标点', '標點')}</span>
 		<div class="group" role="group" aria-label="标点">
@@ -115,6 +128,7 @@
 			<button class:on={s.punct === 'full'} onclick={() => set('punct', 'full')} title="点校本新式标点">{zh('新式', '新式')}</button>
 		</div>
 	</div>
+	{/if}
 
 	<div class="field notes">
 		<span class="cap">{zh('注', '注')}</span>
@@ -130,10 +144,12 @@
 				>
 			{/each}
 		</div>
+		{#if !reading.commentary}
 		<div class="group" role="group" aria-label="注的显示">
 			<button class:on={s.notesMode === 'inline'} onclick={() => set('notesMode', 'inline')} title="以双行小注夹在正文中">{zh('夹注', '夾注')}</button>
 			<button class:on={s.notesMode === 'mark'} onclick={() => set('notesMode', 'mark')} title="正文中只留色点，点击在左栏展开">{zh('点记', '點記')}</button>
 		</div>
+		{/if}
 		<button class="help" class:open={help} onclick={() => (help = !help)} aria-label="注是什么">?</button>
 		{#if help}
 			<div class="pop" role="dialog">
@@ -149,10 +165,17 @@
 	</div>
 
 	<div class="field">
+		{#if hasGuan}
+			<div class="group" role="group" aria-label="管锥">
+				<button class="guan" class:on={s.guan} onclick={() => set('guan', !s.guan)} title={zh('钱锺书《管锥编》论及之处：正文上方加朱印「管」', '錢鍾書《管錐編》論及之處：正文上方加朱印「管」')}><i>管</i>{zh('管锥', '管錐')}</button>
+			</div>
+		{/if}
+		{#if !reading.commentary}
 		<div class="group" role="group" aria-label="标记">
 			<button class:on={s.names} onclick={() => set('names', !s.names)} title="人名直线，地名虚线">{zh('专名线', '專名線')}</button>
 			<button class:on={s.variants} onclick={() => set('variants', !s.variants)} title={zh('两本异文处加标记', '兩本異文處加標記')}>{zh('异文', '異文')}</button>
 		</div>
+		{/if}
 		<div class="group" role="group" aria-label="字号">
 			<button onclick={() => set('size', Math.max(16, s.size - 2))} disabled={s.form === 'book'} aria-label="缩小">A−</button>
 			<button onclick={() => set('size', Math.min(48, s.size + 2))} disabled={s.form === 'book'} aria-label="放大">A+</button>
@@ -176,6 +199,24 @@
 		/* on a narrow window the controls scroll rather than push the page wider */
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+	.guan i {
+		font-style: normal;
+		display: inline-block;
+		width: 15px;
+		height: 15px;
+		line-height: 15px;
+		font-size: 10px;
+		text-align: center;
+		color: #fff;
+		background: var(--guan);
+		border-radius: 2px;
+		margin-right: 4px;
+		vertical-align: 1px;
+		opacity: 0.55;
+	}
+	.guan.on i {
+		opacity: 1;
 	}
 	.shelf-wrap {
 		position: relative;

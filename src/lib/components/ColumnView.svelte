@@ -28,6 +28,9 @@
 			class:sel={c.seg != null && c.seg === app.seg && c.k === 'm'}
 			class:tp={s.names && c.tag === 'p'}
 			class:tl={s.names && c.tag === 'l'}
+			class:tq={c.tag === 'q'}
+			class:zd={c.zd}
+			class:lemma={c.ref != null && c.tag === 'q' && c.ref === app.lemma}
 			class:ts={c.tagStart}
 			class:te={c.tagEnd}
 			class:on={c.ref != null && (c.ref === app.person || c.ref === app.place)}
@@ -48,7 +51,7 @@
 			data-add={c.add}
 			data-k={c.k === 'j' ? c.nk : undefined}
 			title={c.add ? zh(`点校本补「${c.add}」`, `點校本補「${c.add}」`) : c.del ? zh('点校本删去此字', '點校本刪去此字') : c.r ? zh('底本录文缺此字，据另一本补', '底本錄文缺此字，據另一本補') : c.qb ? zh('原刻缺末笔，避清讳', '原刻缺末筆，避清諱') : c.kinds ? `${c.kinds.map((k) => reading.noteLabel(k, s.script)).join('、')}${zh('（点击查看）', '（點擊查看）')}` : c.k === 'j' ? (c.nk === 'jing' ? zh('春秋经文', '春秋經文') : zh('左氏传文', '左氏傳文')) : c.k === 'l' && c.nk ? noteTitle(c.nk) : undefined}
-			style="top:{c.y * unit}px;height:{c.h * unit}px;{c.x === 2 ? `width:${width}px;font-size:${c.k === 'p' ? unit * 0.62 : unit * 0.86}px` : `width:${width / 2}px;left:${c.x === 0 ? width / 2 : 0}px;font-size:${Math.min(width / 2, unit * c.h) * noteScale}px;--stretch:${noteStretch}`}{c.nk ? `;--nc:var(--n-${c.nk})` : ''}"
+			style="top:{c.y * unit}px;height:{c.h * unit}px;{c.x === 2 ? `width:${width}px;font-size:${c.k === 'p' ? unit * 0.62 : c.k === 'w' ? unit * 0.82 : unit * 0.86}px` : `width:${width / 2}px;left:${c.x === 0 ? width / 2 : 0}px;font-size:${Math.min(width / 2, unit * c.h) * noteScale}px;--stretch:${noteStretch}`}{c.nk ? `;--nc:var(--n-${c.nk})` : ''}"
 			>{c.ch}{#if c.mark}<i class="mark" class:stop={c.mark === '。'}></i>{/if}{#if c.kinds}{#each c.kinds as nk (nk)}<i
 					class="dot"
 					style="background:var(--n-{nk})"
@@ -77,6 +80,36 @@
 	}
 	.c.m {
 		cursor: pointer;
+	}
+	/* Western words, set sideways as in a vertical book */
+	.c.w {
+		writing-mode: vertical-rl;
+		text-orientation: mixed;
+		white-space: pre;
+		font-family: 'Noto Serif', Georgia, serif;
+		letter-spacing: 0;
+		justify-content: flex-start;
+		align-items: center;
+	}
+	/* 管錐編's additions (增訂): a little lighter than the text */
+	.c.zd {
+		color: var(--n-zd);
+	}
+	/* the words of a classic a section of 管錐編 opens with: a red line beside them, like the 專名線 */
+	.c.tq {
+		cursor: pointer;
+	}
+	.c.tq::after {
+		content: '';
+		position: absolute;
+		left: 4%;
+		top: 0;
+		bottom: 0;
+		border-left: 2px solid var(--quote-line);
+		opacity: 0.75;
+	}
+	.c.lemma {
+		background: var(--accent-soft);
 	}
 	.c.h {
 		font-weight: 600;

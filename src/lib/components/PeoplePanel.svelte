@@ -7,6 +7,7 @@
 	import { occurrences } from '#lib/find.js';
 	import type { Person, RelKind } from '#lib/types.js';
 	import Seal from './Seal.svelte';
+	import { entryName } from '#lib/guan.js';
 
 	const s = app.settings;
 	const t = $derived(s.script === 't');
@@ -16,6 +17,25 @@
 	const cal = $derived(reading.book?.calendar);
 	/** the Julian year being read */
 	const year = $derived(date && cal ? julianYear(date.ey, date.m, cal) : null);
+	/** what 管錐編 says about this person: its entries, and the keywords that bear on them */
+	const guan = $derived.by(() => {
+		const list = person && s.guan ? (reading.guanMarks?.people[person.id] ?? []) : [];
+		const out = new Map<string, { id: string; name: string; kws: string[] }>();
+		for (const m of list) {
+			const id = m.entry ?? m.ref ?? '';
+			const e = m.entry ? reading.guanMarks?.entries[m.entry] : null;
+			const name = e ? entryName(e, t) : m.title ? (t ? m.title.t : m.title.s) : id;
+			const x = out.get(id) ?? { id, name, kws: [] };
+			if (m.kw) x.kws.push(t ? m.kw.t : m.kw.s);
+			out.set(id, x);
+		}
+		return [...out.values()];
+	});
+	function openGuan(id: string) {
+		app.guan = id;
+		s.panel = 'guan';
+		app.save();
+	}
 	const era = (ey: number) => (cal ? eraLabel(ey, cal, s.script, reading.info?.court) : '');
 
 	const occ = $derived(person && reading.chapter ? occurrences(reading.chapter, person.id, ed) : []);
@@ -162,6 +182,14 @@
 				<div class="small">{t ? '文中稱' : '文中称'}：{person.aliases.join('、')}</div>
 			{/if}
 			<p>{t ? person.bioT : person.bio}</p>
+			{#if guan.length}
+				<div class="guan-row">
+					<span class="yin">管</span><span class="cap">{t ? '管錐編論及' : '管锥编论及'}</span>
+					{#each guan as g (g.id)}
+						<button onclick={() => openGuan(g.id)}>{g.name}{#if g.kws.length}<small>{g.kws.join('、')}</small>{/if}</button>
+					{/each}
+				</div>
+			{/if}
 			{#if person.titles?.length}
 				<ol class="titles">
 					{#each person.titles as [from, to, title], k (k)}
@@ -247,6 +275,41 @@
 </div>
 
 <style>
+	.guan-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 6px;
+		margin: 6px 0 8px;
+		font-size: 13px;
+	}
+	.guan-row .yin {
+		width: 17px;
+		height: 17px;
+		line-height: 17px;
+		text-align: center;
+		font-size: 11px;
+		color: #fff;
+		background: var(--guan);
+		border-radius: 2px;
+	}
+	.guan-row .cap {
+		color: var(--ink-soft);
+	}
+	.guan-row button {
+		border: 1px solid color-mix(in srgb, var(--guan) 45%, transparent);
+		background: none;
+		color: var(--guan);
+		border-radius: 3px;
+		padding: 1px 6px;
+		cursor: pointer;
+		font-size: 13px;
+		font-family: var(--font);
+	}
+	.guan-row small {
+		margin-left: 5px;
+		color: var(--ink-soft);
+	}
 	.people {
 		padding: 10px;
 		overflow-y: auto;

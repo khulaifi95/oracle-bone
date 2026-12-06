@@ -7,6 +7,7 @@
 	import { zhNumber } from '#lib/dates.js';
 	import { layoutChapter, segOfColumn } from '#lib/layout.js';
 	import { onTextClick } from '#lib/interact.js';
+	import { sealsFor, sealLabel } from '#lib/guan.js';
 	import ColumnView from './ColumnView.svelte';
 	import { untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -38,10 +39,14 @@
 			...reading.layoutOf(s.script)
 		})
 	);
+	// 管錐編's seals stand in the 天頭, the margin above the frame
+	const guanMarks = $derived(s.guan && !reading.commentary ? reading.marks : []);
+	const guanHeads = $derived(s.guan && !reading.commentary ? (reading.guanMarks?.headings[chapter.id] ?? []) : []);
+	const HEAD = $derived(guanMarks.length || guanHeads.length ? 3.4 : 0); // rows of 天頭 kept for them
 	const COL = 1.32; // column width in rows
 	const BX = 1.5; // 版心 width in columns
 	const unit = $derived(
-		Math.max(8, Math.min((viewH - 70) / (L.rows + 2.2), (viewW - 120) / (COL * ((half ? 1 : 2) * L.cols + (half ? BX / 2 : BX)) + 1.2)))
+		Math.max(8, Math.min((viewH - 70) / (L.rows + 2.2 + HEAD), (viewW - 120) / (COL * ((half ? 1 : 2) * L.cols + (half ? BX / 2 : BX)) + 1.2)))
 	);
 	const colW = $derived(unit * COL);
 	const halfW = $derived(colW * L.cols);
@@ -63,6 +68,22 @@
 		const start = leaf * perLeaf + h * L.cols;
 		return layout.cols.slice(start, start + L.cols).map((c, k) => ({ c, k }));
 	};
+
+	const seals = $derived(guanMarks.length || guanHeads.length ? sealsFor(layout, guanMarks, guanHeads, ed) : []);
+	/** where a column of this leaf stands, from the frame's left edge (null: on another leaf) */
+	function xOfCol(c: number): number | null {
+		const k = c - leaf * perLeaf;
+		if (k < 0 || k >= perLeaf) return null;
+		if (half) return (leaf % 2 === 0 ? pageW : halfW) - (k + 1) * colW;
+		return (k < L.cols ? pageW : halfW) - ((k % L.cols) + 1) * colW;
+	}
+	function openSeal(seal: (typeof seals)[number], e: MouseEvent) {
+		e.stopPropagation();
+		app.guan = seal.entries[0];
+		if (seal.seg) app.seg = seal.seg;
+		s.panel = 'guan';
+		app.save();
+	}
 
 	function leafOf(seg: string) {
 		const i = layout.segCol.get(seg);
@@ -125,12 +146,27 @@
 	{#key leaf}
 		<div
 			class="leaf"
-			style="width:{pageW + unit * 1.2}px;height:{pageH + unit * 1.2}px"
+			style="width:{pageW + unit * 1.2}px;height:{pageH + unit * (1.2 + HEAD)}px"
 			in:fade={{ duration: 180 }}
 			onclick={(e) => onTextClick(e, ed)}
 			role="presentation"
 		>
-			<div class="frame" style="inset:{unit * 0.6}px">
+			{#each seals as seal (seal.col)}
+				{@const x = xOfCol(seal.col)}
+				{#if x != null}
+					<button
+						class="guan"
+						class:quote={seal.quote}
+						class:on={seal.entries.includes(app.guan ?? '')}
+						style="left:{unit * 0.6 + x}px;width:{colW}px;top:{unit * 0.35}px;height:{unit * HEAD}px;--u:{unit}px"
+						title={seal.kws.length ? `管锥编：${seal.kws.map((k) => (s.script === 't' ? k.t : k.s)).join('、')}` : s.script === 't' ? '管錐編引及此處' : '管锥编引及此处'}
+						onclick={(e) => openSeal(seal, e)}
+					>
+						<span class="yin">管</span>{#if !seal.quote}<span class="mei">{sealLabel(seal, s.script === 't')}</span>{/if}
+					</button>
+				{/if}
+			{/each}
+			<div class="frame" style="inset:{unit * (0.6 + HEAD)}px {unit * 0.6}px {unit * 0.6}px">
 				{#if half}
 					<!-- one 半葉: a (the right half of the sheet) has the 版心 at its left edge, b at its right -->
 					{@const side = leaf % 2}
@@ -259,6 +295,48 @@
 		display: flex;
 		align-items: center;
 		letter-spacing: 0.1em;
+	}
+	.guan {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		background: none;
+		border: none;
+		padding: 0;
+		cursor: pointer;
+		overflow: hidden;
+	}
+	.yin {
+		width: calc(var(--u) * 0.78);
+		height: calc(var(--u) * 0.78);
+		font-size: calc(var(--u) * 0.55);
+		line-height: calc(var(--u) * 0.78);
+		color: var(--paper);
+		background: var(--guan);
+		border-radius: 2px;
+		font-family: var(--font-song);
+		font-weight: 700;
+		text-align: center;
+		flex: none;
+	}
+	.guan.quote .yin {
+		background: none;
+		color: var(--guan);
+		box-shadow: inset 0 0 0 1px var(--guan);
+		opacity: 0.7;
+	}
+	.guan.on .yin {
+		outline: 2px solid var(--gold);
+		outline-offset: 1px;
+	}
+	.mei {
+		writing-mode: vertical-rl;
+		font-size: calc(var(--u) * 0.5);
+		line-height: 1.05;
+		color: var(--guan);
+		overflow: hidden;
 	}
 	.turn {
 		background: none;

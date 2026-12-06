@@ -21,7 +21,7 @@
 	// view box (zoom and pan)
 	let view = $state<[number, number, number, number] | null>(null);
 	// where the book's events happen: the view the map opens on
-	const HOME = $derived<[number, number, number, number]>(reading.book?.map.home ?? [106.5, 28.5, 122.5, 38.8]);
+	const HOME = $derived<[number, number, number, number]>(reading.book?.map?.home ?? [106.5, 28.5, 122.5, 38.8]);
 	const mapInfo = $derived(reading.book?.map);
 	const sides = $derived(reading.book?.sides ?? []);
 	const home = $derived<[number, number, number, number]>([px(HOME[0]), py(HOME[3]), px(HOME[2]) - px(HOME[0]), py(HOME[1]) - py(HOME[3])]);

@@ -4,7 +4,7 @@ import type { Ed, NoteKind } from './types';
 export type Form = 'scroll' | 'book';
 export type EditionMode = Ed | 'both';
 export type Punct = 'none' | 'judou' | 'full';
-export type Panel = 'map' | 'people' | 'parallel' | 'sanzhuan' | 'variants' | 'note' | 'about';
+export type Panel = 'map' | 'people' | 'parallel' | 'sanzhuan' | 'variants' | 'note' | 'guan' | 'jingwen' | 'cites' | 'about';
 /** 春秋: read 經 and 傳 together, or one of them alone */
 export type JingZhuan = 'all' | 'jing' | 'zhuan';
 export type Face = 'kai' | 'song';
@@ -23,6 +23,8 @@ interface Settings {
 	face: Face;
 	names: boolean;
 	variants: boolean;
+	/** 管錐編's seals in the margins of the chapters it discusses */
+	guan: boolean;
 	size: number;
 	panel: Panel;
 	chapter: string;
@@ -41,6 +43,7 @@ const DEFAULTS: Settings = {
 	face: 'kai',
 	names: true,
 	variants: true,
+	guan: true,
 	size: 26,
 	panel: 'map',
 	chapter: 'shiji-7',
@@ -75,6 +78,12 @@ class AppState {
 	parallelWide = $state(false);
 	/** the map opened over the reader */
 	mapWide = $state(false);
+	/** the 管錐編 entry chosen in a chapter's margin (guanzhui-N, or an entry of a later 冊) */
+	guan = $state<string | null>(null);
+	/** the 管錐編 entry opened over the reader */
+	guanWide = $state<string | null>(null);
+	/** in 管錐編: the section whose quotation of the classic is shown (N.para) */
+	lemma = $state<string | null>(null);
 
 	save() {
 		try {
